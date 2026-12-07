@@ -261,7 +261,7 @@ void VARIABLE_Init(void)
 	GlobalSetting2.PIXEL_WIDTH = 0;    // D205 & D215 1pixel width
 
 	GlobalSetting1.LED_Status = 1;
-	GlobalSetting1.gm_Image_Type = D_TXT_TYPE; // 0 bmp, 1 txt, 2 lz4
+	GlobalSetting1.gm_Image_Type = D_INIT_TYPE; // 0 bmp, 1 txt, 2 lz4 // 260729
 }
 
 /*******************************************************************************

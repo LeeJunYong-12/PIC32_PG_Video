@@ -175,8 +175,8 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			AckPackSend(1);
 		}      
 		else if (!strcmp( pPacket->FunName , "m_DSP_INF" ))
-		{		
-			//printf("m_DSP_INF  Para1=%d \r\n",  pPacket->Para1 );  
+		{
+			//printf("m_DSP_INF  Para1=%d \r\n",  pPacket->Para1 );       
 			AckPackSend(1);
 		}  
 		else if (!strcmp( pPacket->FunName , "m_RGB_MODE" ))
@@ -204,10 +204,18 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X)
 			{
 				PMP_WRITE_ONE(Wr_DATA_10BIT, 0x01);	
+				GlobalSetting1.gm_Image_Type = D_TXT_TYPE;
 			}
 			else
 			{
 				PMP_WRITE_ONE(Wr_DATA_10BIT, 0x00);	
+#if FPGA_SDC
+				GlobalSetting1.gm_Image_Type = D_TXT_TYPE;
+#else
+				
+				if(GlobalSetting1.gm_MODEL_TYPE == m_X4022)	GlobalSetting1.gm_Image_Type = D_TXT_TYPE; // BMP TO TXT CONVERT
+				else										GlobalSetting1.gm_Image_Type = D_BMP_TYPE;
+#endif
 			}
 			
 			AckPackSend(1);
@@ -541,7 +549,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0);	
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle3 disable
 			
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);  
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle6 disable
 		
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 5); //Box Num	
@@ -553,7 +561,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 
 			printf("f_VARIABLE_PAT : R(%d), G(%d), B(%d)\r\n",GlobalSetting1.gmVARGRed, GlobalSetting1.gmVARGGreen, GlobalSetting1.gmVARGBlue);
 
-            FPGA_Wr_PATTERN_TYPE_SEL_REG(0); //?
+            FPGA_Wr_PATTERN_TYPE_SEL_REG(0);
             //PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 684);
 			FPGA_Wr_PHYSICAL_PATTERN_NUM(684);
             New_GRAY_LEVEL_Control(GlobalSetting1.gmVARGRed,GlobalSetting1.gmVARGGreen,GlobalSetting1.gmVARGBlue);
@@ -615,10 +623,10 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			unsigned int i;
 			printf("f_GET_BMP_LIST \r\n");
 
-#if FPGA_SDC
+//#if FPGA_SDC // 260603 PTY
 			appData.fileHandle = SYS_FS_Mount("/dev/mmcblka1","/mnt/myDrive", FAT, 0, NULL);
 			delay_m(500);
-#endif
+//#endif
 
 			lpBMP_LIST_PACKET pPacket = (lpBMP_LIST_PACKET) pBuff;
 
@@ -1455,7 +1463,9 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 	else if(p3 == 5)
 	{
 	//image.circle3.v 1022 1022 1022 1022 1022 1022 0 0 0 0 0 0 262 262 262 0 0 0 207 280 84 84 0 0 0 0 0 0 0 0 2868 1
-		int k;
+	//image.circle3.v 0    0    0    768  768  768  0 0 0 0 0 0 746 746 746 0 0 0 207 273 84 84 0 0 0 0 0 0 0 0 877 1 
+
+	int k;
 		printf("image.circle3_rgb0~5 : ");
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 1); // r0
@@ -1466,11 +1476,11 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 4); // r1
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 768); 
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 5); // g1
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 768); 
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 6); // b1
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 768); 
 	
 		for(k=0; k<3; k++)
 		{
@@ -1485,7 +1495,7 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		for(k=0; k<3; k++)
 		{
 			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+13)); // r4g4b4
-			PMP_WRITE_ONE(Wr_CIRCLE_EN, 262); 
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 746); 
 		}
 		for(k=0; k<3; k++)
 		{
@@ -1499,10 +1509,10 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 207); 
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 20); // y0
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 280); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 273); 
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 21); // rx0 // ry0
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 84); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 200); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 22); // x1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
@@ -1526,15 +1536,15 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 29); // y4
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 860); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 877); 
 	
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 30); // w
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, p2); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 		
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 31); // hv
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);  // v
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, p2);  // v
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0);	
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
@@ -1543,7 +1553,8 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 	else if(p3 == 6)
 	{
 	//image.circle3.v 1022 1022 1022 1022 1022 1022 0 0 0 0 0 0 746 746 746 0 0 0 207 280 84 84 0 0 0 0 0 0 0 0 2868 1
-		int k;
+    //image.circle3.v 0    0    0    1022 1022 1022 0 0 0 0 0 0 746 746 746 0 0 0 207 273 84 84 0 0 0 0 0 0 0 0 877 1 
+	  int k;
 		printf("image.circle3_rgb0~5 : ");
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 1); // r0
@@ -1587,10 +1598,10 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 207); 
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 20); // y0
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 280); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 273); 
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 21); // rx0 // ry0
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 84); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 200); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 22); // x1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
@@ -1614,15 +1625,15 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 29); // y4
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 860); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 877); 
 	
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 30); // w
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, p2); 
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 		
 	
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 31); // hv
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);  // v
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, p2);  // v
 		
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0);	
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
@@ -2274,8 +2285,8 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 
 void VersionSend(void)
 {
-	unsigned char appVersioin[4] = {26, 7, 20, 0}; 		// SDCARD BMP test
-	//unsigned char appVersioin[4] = {26, 7, 20, 0}; 	// 8bit -> 10bit test
+	unsigned char appVersioin[4] = {26, 8, 3, 0}; 		// SDCARD BMP test, 8bit -> 10bit test
+	//unsigned char appVersioin[4] = {26, 7, 20, 0}; 		
 	//unsigned char appVersioin[4] = {26, 7, 1, 0}; 	// Add stripe box pattern
     //unsigned char appVersioin[4] = {26, 2, 24, 0}; 	// flash erase & write verify change
     

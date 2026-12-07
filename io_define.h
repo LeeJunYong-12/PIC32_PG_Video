@@ -37,11 +37,12 @@
 #define m_X40X 	 	97
 #define m_D96X  	0
 #define m_DEF       25
+#define m_X4022     22
 
 #define PAT_TYPE     0
 #define BMP_TYPE     1
 
-#define FPGA_SDC     1
+#define FPGA_SDC     0
 
 //********************************* PORT OUT/IN Setting Control define *****************************************
 #define FPGA_HW_RESET_OUTPORT         SYS_PORTS_PinDirectionSelect (PORTS_ID_0, SYS_PORTS_DIRECTION_OUTPUT, PORT_CHANNEL_K, PORTS_BIT_POS_7)
@@ -926,15 +927,13 @@ enum D_IMAGE_STATE{
     D_BMP_TYPE = 0,
     D_TXT_TYPE,
     D_LZ4_TYPE,
+    D_INIT_TYPE,
 };
 
-
-/*enum SignalTypeFPGA{
-    bRGB_FPGA = 0,     // 0   
-    bLVDS_D_FPGA,    
-    bLVDS_S_FPGA,
-    bLVDS_Q_FPGA = 5,      
-};*/
+enum TypeFPGA{
+    MCU_SD_FPGA = 0,     // 0   
+    FPGA_SD_FPGA,       
+};
 
 typedef enum __sSignalTypeFPGA_ 
 {

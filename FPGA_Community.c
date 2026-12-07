@@ -8152,12 +8152,12 @@ void decompressLZ4_SD(const char* inputFile, const char* outputFile)
         decompressionFailed = false;
 
         /* TXT have skip */
-        /*SYS_FS_HANDLE fileHandle = SYS_FS_FileOpen(outputFile, SYS_FS_FILE_OPEN_READ);
+        SYS_FS_HANDLE fileHandle = SYS_FS_FileOpen(outputFile, SYS_FS_FILE_OPEN_READ);
         if (fileHandle != SYS_FS_HANDLE_INVALID) {
             printf("Skipped: %s already exists.\r\n", outputFile);
             SYS_FS_FileClose(fileHandle);
             return;
-        }*/
+        }
 
         /* output TXT file make */
         SYS_FS_HANDLE createFile = SYS_FS_FileOpen(outputFile, SYS_FS_FILE_OPEN_WRITE);
@@ -8319,7 +8319,9 @@ char FPGA_BMPSave(unsigned int BMPsel, unsigned int INCREMENT)
 		else
 		{
 			DrawSize2 = ModeInfo.gm_DRAWIMGSIZE * 3; // 191002 pty
-			DrawSize3 = DrawSize2 + 54;	
+
+			if(GlobalSetting1.gm_MODEL_TYPE == m_X4022)		DrawSize3 = DrawSize2;
+			else											DrawSize3 = DrawSize2 + 54;	
 			index = Def_Count / ModeInfo.gm_BmpDrawHsize ;       
 			Count = ModeInfo.gm_BmpDrawHsize * (index);
 		}
@@ -8335,7 +8337,8 @@ char FPGA_BMPSave(unsigned int BMPsel, unsigned int INCREMENT)
 		else
 		{
 			DrawSize2 = (ModeInfo.gm_DRAWIMGSIZE * 3) + (ModeInfo.gm_V_SIZE * 2);
-	        DrawSize3 = DrawSize2 + 54;
+			if(GlobalSetting1.gm_MODEL_TYPE == m_X4022)		DrawSize3 = DrawSize2;
+			else											DrawSize3 = DrawSize2 + 54;	
 			index = Def_Count / ModeInfo.gm_BmpDrawHsize; 
 	        Count = (ModeInfo.gm_BmpDrawHsize + 2) * index;
 		}
@@ -8344,14 +8347,15 @@ char FPGA_BMPSave(unsigned int BMPsel, unsigned int INCREMENT)
     { 
 		if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X)
 		{
-			DrawSize2 = (ModeInfo.png_DRAWIMGSIZE *  6);
+			DrawSize2 = (ModeInfo.png_DRAWIMGSIZE *  6) + 15; // 26072222222222222222222222222
 			DrawSize3 = DrawSize2;
 			Count = PNG_Count; 
 		}
 		else
 		{
 			DrawSize2 = (ModeInfo.gm_DRAWIMGSIZE * 3) + (ModeInfo.gm_V_SIZE * 1);
-			DrawSize3 = DrawSize2 + 54;
+			if(GlobalSetting1.gm_MODEL_TYPE == m_X4022)		DrawSize3 = DrawSize2;
+			else											DrawSize3 = DrawSize2 + 54;	
 			index = Def_Count / ModeInfo.gm_BmpDrawHsize ; 
 			Count = (ModeInfo.gm_BmpDrawHsize + 1) * index;
 		}
@@ -8371,7 +8375,7 @@ char FPGA_BMPSave(unsigned int BMPsel, unsigned int INCREMENT)
 	FPGA_ImgReadyToBeSavedForBMP(BMPsel, INCREMENT);
 	if(GlobalSetting1.gm_RGB_H_SIZE > 700)	delay_m(5);//00);
 	
-	if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X)
+	if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X || GlobalSetting1.gm_MODEL_TYPE == m_X4022)
 	{
 		sprintf(tx_string,"/mnt/myDrive/%d.txt",BMPsel);  
 	}
@@ -8426,6 +8430,10 @@ char FPGA_BMPSave(unsigned int BMPsel, unsigned int INCREMENT)
 					if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X)
 					{
 						INT32 retValue = SYS_FS_FileSeek(appData.fileHandle, (DrawSize3 - etc_Count), SYS_FS_SEEK_SET);
+					}
+					else if(GlobalSetting1.gm_MODEL_TYPE == m_X4022)
+					{
+						INT32 retValue = SYS_FS_FileSeek(appData.fileHandle, 0 , SYS_FS_SEEK_SET);
 					}
 					else
 					{
@@ -8497,7 +8505,9 @@ char FPGA_BMPSave(unsigned int BMPsel, unsigned int INCREMENT)
 				{
 					PMP_WRITE_MULTI(VIDEO_DATA_FIFO_Addr, DMABuff, dmaVal.send_Len);
 				}
-				if(GlobalSetting1.gm_MODEL_TYPE != m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X)
+				//if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE != m_X40X)
+				if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X){;;;}
+				else
 				{
 					if((ModeInfo.gm_DRAWIMGSIZE * 4) % 32)
 					{
@@ -8578,20 +8588,8 @@ char LZ4_BMPSave(unsigned int BMPsel)
 	char tx_string2[25] = {0, };   
 
 	sprintf(tx_string,"/mnt/myDrive/%d.lz4",BMPsel);   
-
-	if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X || GlobalSetting1.gm_Image_Type == D_LZ4_TYPE)
-	{
-		sprintf(tx_string2,"/mnt/myDrive/%d.txt",BMPsel); 
-	}
-	else if(GlobalSetting1.gm_MODEL_TYPE == 25)
-	{
-		return PASS;
-	}
-	else	
-	{
-		sprintf(tx_string2,"/mnt/myDrive/%d.bmp",BMPsel); 
-	}
-
+	sprintf(tx_string2,"/mnt/myDrive/%d.txt",BMPsel); 
+	
 	decompressLZ4_SD(tx_string, tx_string2);
 
     return PASS;    
@@ -8653,6 +8651,55 @@ void SD_SaveBMP_DEL(char bmp_num)
 	AckPackSend(1); 
 }
 
+unsigned int SD_FindImageType(void)
+{
+    int i;
+    char name[32];
+    SYS_FS_HANDLE h;
+    long fileSize;
+
+    for(i=1; i<MAX_DOWN_BMP_SIZE; i++)
+    {
+        // TXT Scan
+        sprintf(name,"/mnt/myDrive/%d.txt",i);
+        h = SYS_FS_FileOpen(name, SYS_FS_FILE_OPEN_READ);
+        if(h != SYS_FS_HANDLE_INVALID)
+        {
+            fileSize = SYS_FS_FileSize(h);
+            SYS_FS_FileClose(h);
+
+            if(fileSize > 100)
+                return D_TXT_TYPE;
+        }
+
+        // LZ4 Scan
+        sprintf(name,"/mnt/myDrive/%d.lz4",i);
+        h = SYS_FS_FileOpen(name, SYS_FS_FILE_OPEN_READ);
+        if(h != SYS_FS_HANDLE_INVALID)
+        {
+            fileSize = SYS_FS_FileSize(h);
+            SYS_FS_FileClose(h);
+
+            if(fileSize > 100)
+                return D_LZ4_TYPE;
+        }
+
+        // BMP Scan
+        sprintf(name,"/mnt/myDrive/%d.bmp",i);
+        h = SYS_FS_FileOpen(name, SYS_FS_FILE_OPEN_READ);
+        if(h != SYS_FS_HANDLE_INVALID)
+        {
+            fileSize = SYS_FS_FileSize(h);
+            SYS_FS_FileClose(h);
+
+            if(fileSize > 100)
+                return D_BMP_TYPE;
+        }
+    }
+
+    return D_INIT_TYPE;
+}
+
 
 void SD_SaveBMP_LIST(char *nlist)
 {
@@ -8667,25 +8714,22 @@ void SD_SaveBMP_LIST(char *nlist)
 
 	SDC_MCU_Task(); 
 
-	printf("gm_Image_Type : %d \n\r", GlobalSetting1.gm_Image_Type);
+	//printf("gm_Image_Type : %d \n\r", GlobalSetting1.gm_Image_Type);
 #endif
 
     memset(nlist, 0 , MAX_DOWN_BMP_SIZE);
 
+	GlobalSetting1.gm_Image_Type = SD_FindImageType();	
+	printf("gm_Image_Type : %d \n\r", GlobalSetting1.gm_Image_Type);
+
     for(i=1; i< MAX_DOWN_BMP_SIZE; i++)
     {
-    	if(GlobalSetting1.gm_Image_Type == D_LZ4_TYPE)
-		{
-			sprintf(tx_string,"/mnt/myDrive/%d.lz4",i); 
-		}
-		else if(GlobalSetting1.gm_MODEL_TYPE == m_D99X || GlobalSetting1.gm_MODEL_TYPE == m_X40X || GlobalSetting1.gm_Image_Type == D_TXT_TYPE)
-		{
-			sprintf(tx_string,"/mnt/myDrive/%d.txt",i); 		
-		}
-		else
-		{
-			sprintf(tx_string,"/mnt/myDrive/%d.bmp",i);   
-		}
+        
+    	if(GlobalSetting1.gm_Image_Type == D_LZ4_TYPE){			sprintf(tx_string,"/mnt/myDrive/%d.lz4",i);} 
+	    else if(GlobalSetting1.gm_Image_Type == D_TXT_TYPE){	sprintf(tx_string,"/mnt/myDrive/%d.txt",i);} 		
+		else if(GlobalSetting1.gm_Image_Type == D_BMP_TYPE){	sprintf(tx_string,"/mnt/myDrive/%d.bmp",i);}
+		else{;;}
+		
         appData.fileHandle = SYS_FS_FileOpen(tx_string, SYS_FS_FILE_OPEN_READ);
 
         fileSize = SYS_FS_FileSize(appData.fileHandle);    //printf("fileSize : %d \n\r",fileSize); 	
@@ -8694,12 +8738,11 @@ void SD_SaveBMP_LIST(char *nlist)
 
         SYS_FS_FileClose(appData.fileHandle);
 
-    	if(GlobalSetting1.gm_Image_Type == D_LZ4_TYPE)
+    	/*if(GlobalSetting1.gm_Image_Type == D_LZ4_TYPE)
 		{
 	        if(List[i-1] == 1)	LZ4_BMPSave(i);
-    	}
+    	}*/
     }
-	GlobalSetting1.gm_Image_Type = D_TXT_TYPE;
 	
     memcpy(nlist , List, MAX_DOWN_BMP_SIZE);   	
 #if FPGA_SDC
@@ -12281,7 +12324,7 @@ void SavePATAndBMP(void)
         for(i = 0; i < ModeInfo.gm_BMP_NUM; i++)
         {
             printf("Direct BMP Save Start %d \n\r", i+1);  
-			//LZ4_BMPSave(ModeInfo.gm_BMP_ROOM[i]);
+			LZ4_BMPSave(ModeInfo.gm_BMP_ROOM[i]);
 			
             FPGA_BMPSave(ModeInfo.gm_BMP_ROOM[i],i);    
             printf("Direct BMP Save END %d \n\r", i+1);
@@ -12297,7 +12340,7 @@ void SavePATAndBMP(void)
 	else
 	{
 		ModeInfo.gm_BaseADDR_PAT = (ModeInfo.gm_DDR_INCREMENT * ModeInfo.gm_BMP_NUM) + ModeInfo.gm_BaseADDR_BMP;
-	}
+	}		
 
 	for(i = 0; i < ModeInfo.gm_PAT_NUM; i++)       
 	{
