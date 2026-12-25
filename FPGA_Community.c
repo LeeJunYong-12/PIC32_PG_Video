@@ -12324,7 +12324,10 @@ void SavePATAndBMP(void)
         for(i = 0; i < ModeInfo.gm_BMP_NUM; i++)
         {
             printf("Direct BMP Save Start %d \n\r", i+1);  
+        #if FPGA_SDC
+		#else
 			LZ4_BMPSave(ModeInfo.gm_BMP_ROOM[i]);
+		#endif
 			
             FPGA_BMPSave(ModeInfo.gm_BMP_ROOM[i],i);    
             printf("Direct BMP Save END %d \n\r", i+1);

@@ -66,9 +66,12 @@ enum PACKET_TYPE{
 	E_CIRCLE_PTN_PACKET = 104,
 	E_CIRCLE6_PTN_PACKET = 105,
 	E_CIRCLE7_PTN_PACKET = 106,
+	E_IMAGE_FFR_PACKET = 107,
 	E_STRIPE_BOX_PTN_PACKET = 109,
 	E_OC_VI_PACKET = 199,
 	E_OC_TEMP_PACKET = 200,
+	E_CIRCLE8_PTN_PACKET = 202,
+	E_BOXES_PTN_PACKET = 203,
 };
 
 // 0:24RGB,1:LVDS_D,2:LVDS_S,3:MDDI, 4: CPU
@@ -218,8 +221,18 @@ typedef struct {
 } POCB_PACKET, *lpPOCB_PACKET;
 
 // F/W => Window
-#define MAX_DOWN_BMP_SIZE   256 
-#define BIT_SHIFT	2
+#define MAX_DOWN_BMP_SIZE   256
+
+enum{
+	BIT_SHIFT_0	= 0,
+	BIT_SHIFT_1,
+	BIT_SHIFT_2,
+	BIT_SHIFT_3,
+	BIT_SHIFT_4,
+	BIT_SHIFT_5,
+	BIT_SHIFT_6,
+	BIT_SHIFT_7,
+};
 
 // E_BMP_LIST_PACKET = 80 
 typedef struct { 
@@ -446,6 +459,61 @@ typedef struct _OC_STRIPE_BOX_PACKET_
 	
 } OC_STRIPE_BOX_PACKET, *lpOC_STRIPE_BOX_PACKET;
 
+typedef struct _OC_CIRCLE7_PACKET_
+{
+	unsigned char	type;		
+	unsigned char	flag;
+	char			FunName[20];	
+
+	int 	CIRCLE_COLOR[18]; // r0g0b0 ~ r5g5b5 // RGB[] ColorArray
+	int     CIRCLE_XY[4];     // x0,y0,rx0,ry0   // UDIR_Circle_Area[] 
+	int     CIRCLE_Y1;        // y1              // int y1
+	
+} OC_CIRCLE7_PACKET, *lpOC_CIRCLE7_PACKET;
+
+typedef struct _OC_IMAGE_FFR_PACKET_
+{
+	unsigned char	type;		
+	unsigned char	flag;
+	char			FunName[20];	
+
+	int 	BG_COLOR[3]; 		// r0g0b0 // Background R,G,B Value
+	int 	BOX_COLOR[3]; 		// r1g1b1 // Box R,G,B Value
+	int     BOX_SIZE[2];     	// Box width, height
+	int     MOVING_DISTANCE;	// moving distance
+	int     FRAME_INTERVAL;		// frame interval
+	
+} _OC_IMAGE_FFR_PACKET_, *lp_OC_IMAGE_FFR_PACKET_;
+
+typedef struct _OC_CIRCLE8_PACKET_
+{
+	unsigned char	type;		// 111
+	unsigned char	flag;
+	char			FunName[20];	
+
+	int 	CIRCLE_COLOR[15]; // r0g0b0 ~ r4g4b4 : 3 * 5
+	int     CIRCLE_XY[4];     // x0,y0,rx0,ry0
+	int 	CIRCLE_W[4];      // w00,w01,w10,w11
+	int 	CIRCLE_HV[2];     // h/v, h/v
+	int     CIRCLE_Y[2];      // by0, by1
+	
+} OC_CIRCLE8_PACKET, *lpOC_CIRCLE8_PACKET;
+
+typedef struct _OC_BOXES_PACKET_
+{
+	unsigned char	type;		// 112
+	unsigned char	flag;
+	char			FunName[20];	
+
+	int 	BG0_COLOR[3];       // bg0_r, bg0_g, bg0_b
+	int 	BG1_COLOR[3];       // bg1_r, bg1_g, bg1_b
+	int 	BOX1_COLOR[3];      // box1_r, box1_g, box1_b
+	int 	BOXES_COLOR[3];     // boxes_r, boxes_g, boxes_b
+	int     BOX1_POS[4];        // box1_x1, box1_x2, box1_y1, box1_y2
+	int     BOXES_X[2];         // x1, x2
+	int     BOXES_Y[5];         // y1, y2, y3, y4, y5
+	
+} OC_BOXES_PACKET, *lpOC_BOXES_PACKET;
 
 typedef struct _X_PTN_PACKET_
 {

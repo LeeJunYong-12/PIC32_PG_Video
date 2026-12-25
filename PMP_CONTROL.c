@@ -89,13 +89,13 @@ void PMP_WRITE_ADDR2(unsigned short AddreArray)
 
 void PMP_WRITE_CPU(unsigned short AddreArray, unsigned short DataArray)
 {
-	while(PMMODE & 0x8000);  
+	while(PMMODEbits.BUSY); //while(PMMODE & 0x8000); 
 	PMADDR = (AddreArray | PMCS1);
 
-	while(PMMODE & 0x8000);
+	while(PMMODEbits.BUSY); //while(PMMODE & 0x8000);
 	PMDIN = DataArray;
 
-	while(PMMODE & 0x8000); 
+	while(PMMODEbits.BUSY); //while(PMMODE & 0x8000);
 	delay_u(2); // 1us 5ms NG
 }
 
@@ -103,12 +103,12 @@ void PMP_WRITE_MULTI(unsigned short AddreArray, unsigned short *DataArray, int C
 {
 	int i;
 
-	while(PMMODE & 0x8000);    
+	while(PMMODEbits.BUSY); //while(PMMODE & 0x8000); 
 	PMADDR = (AddreArray | PMCS2);
 
 	for(i = 0; i < Count; i++)
 	{
-		while(PMMODE & 0x8000);
+		while(PMMODEbits.BUSY); //while(PMMODE & 0x8000);
 		PMDIN = DataArray[i];
 	}
 }
@@ -119,7 +119,7 @@ void PMP_WRITE_MULTI2(unsigned short *DataArray, int Count)
 
 	for(i = 0; i < Count; i++)
 	{
-		while(PMMODE & 0x8000);
+		while(PMMODEbits.BUSY); //while(PMMODE & 0x8000);
 		PMDIN = DataArray[i];
 	}
 }

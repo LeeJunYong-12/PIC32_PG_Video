@@ -42,7 +42,7 @@
 #define PAT_TYPE     0
 #define BMP_TYPE     1
 
-#define FPGA_SDC     0
+#define FPGA_SDC     1
 
 //********************************* PORT OUT/IN Setting Control define *****************************************
 #define FPGA_HW_RESET_OUTPORT         SYS_PORTS_PinDirectionSelect (PORTS_ID_0, SYS_PORTS_DIRECTION_OUTPUT, PORT_CHANNEL_K, PORTS_BIT_POS_7)
@@ -525,6 +525,12 @@
 #define	Wr_CIRCLE_EN						0x00EC
 #define	Wr_CIRCLE_INDEX						0x00EA
 
+#define	Wr_BOXES_INDEX						0x005C
+#define	Wr_BOXES_DATA						0x005E
+
+#define	Wr_FFR_INDEX						0x007C
+#define	Wr_FFR_DATA							0x007E
+
 
 typedef struct
 {
@@ -691,61 +697,62 @@ typedef struct
 
 typedef struct
 {	  
-	unsigned char         gm_LCD_IF_MODE;			// 1:LVDS DUAL, 2: LVDS SINGLE	
+	unsigned char         	gm_LCD_IF_MODE;			// 1:LVDS DUAL, 2: LVDS SINGLE	
     
-	unsigned short        gm_DOTCLK;				// EX)265 -->26.5M
-	unsigned short        gm_H_SIZE;
-	unsigned short        gm_V_SIZE;
-	unsigned short        gm_HSYNC_WIDTH;		 
-	unsigned short        gm_VSYNC_WIDTH;
-	unsigned short        gm_H_FRONTPORCH;    
-	unsigned short        gm_V_FRONTPORCH;
-	unsigned short        gm_H_BACKPORCH;
-	unsigned short        gm_V_BACKPORCH;
+	unsigned short        	gm_DOTCLK;				// EX)265 -->26.5M
+	unsigned short        	gm_H_SIZE;
+	unsigned short        	gm_V_SIZE;
+	unsigned short        	gm_HSYNC_WIDTH;		 
+	unsigned short        	gm_VSYNC_WIDTH;
+	unsigned short        	gm_H_FRONTPORCH;    
+	unsigned short        	gm_V_FRONTPORCH;
+	unsigned short        	gm_H_BACKPORCH;
+	unsigned short        	gm_V_BACKPORCH;
   
-	unsigned char         gm_DCLK_POLARITY;	    // 1 or 0   
-	unsigned char         gm_H_POLARITY;	        // 1 or 0
-	unsigned char         gm_V_POLARITY;	        // 1 or 0
-	unsigned char         gm_DE_POLARITY;	        // 1 or 0
-    
-	unsigned char         gm_SPI_BIT_NUM;			// 1:8BIT, 2: 16 BIT
+	unsigned char         	gm_DCLK_POLARITY;	    // 1 or 0   
+	unsigned char         	gm_H_POLARITY;	        // 1 or 0
+	unsigned char         	gm_V_POLARITY;	        // 1 or 0
+	unsigned char         	gm_DE_POLARITY;	        // 1 or 0
+    	
+	unsigned char         	gm_SPI_BIT_NUM;			// 1:8BIT, 2: 16 BIT
 
-	unsigned char         gm_LVDS_SWAP;			// 0;8BIT BD, 1;10BIT BD
-	unsigned char         gm_LVDS_TYPE;           // 1 or 0
-	unsigned char         gm_DIS_SECTION;         // 0;NORMAL,1;SECTION
-	unsigned char         gm_DIS_POSITION;		// 0;NORMAL,1;INVERSE
+	unsigned char         	gm_LVDS_SWAP;			// 0;8BIT BD, 1;10BIT BD
+	unsigned char         	gm_LVDS_TYPE;           // 1 or 0
+	unsigned char         	gm_DIS_SECTION;         // 0;NORMAL,1;SECTION
+	unsigned char         	gm_DIS_POSITION;		// 0;NORMAL,1;INVERSE
 
-    unsigned char         gm_MODEL_NUM;
-    unsigned char         gm_BRIDGE_TYPE;
-	unsigned char         gm_MIPI_TYPE;
+    unsigned char         	gm_MODEL_NUM;
+    unsigned char         	gm_BRIDGE_TYPE;
+	unsigned char         	gm_MIPI_TYPE;
     
-	unsigned char         gm_PAT_NUM;		// NUMBER OF PATTERN , HOW many pattern is support.
-	unsigned short        gm_BMP_NUM;		// NUMBER OF BMP , HOW many bmp is support.
-    unsigned char         gm_SPUC_NUM;      // NUMBER OF SPUC BMP
+	unsigned char         	gm_PAT_NUM;		// NUMBER OF PATTERN , HOW many pattern is support.
+	unsigned short        	gm_BMP_NUM;		// NUMBER OF BMP , HOW many bmp is support.
+    unsigned char         	gm_SPUC_NUM;      // NUMBER OF SPUC BMP
     
-    unsigned short         gm_PAT_ROOM[255];    
-    unsigned short         gm_BMP_ROOM[1024];  
-    unsigned short         gm_SPUC_ROOM[30];
+    unsigned short        	gm_PAT_ROOM[255];    
+    unsigned short       	 gm_BMP_ROOM[1024];  
+    unsigned short        	gm_SPUC_ROOM[30];
     
-    unsigned char          gm_SPUC_MODE;
+    unsigned char         	gm_SPUC_MODE;
     
-    unsigned int          gm_DRAWIMGSIZE;
-	float                 png_DRAWIMGSIZE;
-    unsigned int          gm_DDR_INCREMENT;
-    unsigned int          gm_HWidePanel;
-    unsigned int          gm_BaseADDR_BMP;    
-    unsigned int          gm_BaseADDR_PAT;
-    unsigned int          gm_BaseADDR_DIRECTBMP;
-    unsigned char         gm_BMP_EN;  
-    unsigned char         gm_PAT_EN;  
+    unsigned int          	gm_DRAWIMGSIZE;
+	float                 	png_DRAWIMGSIZE;
+    unsigned int          	gm_DDR_INCREMENT;
+    unsigned int          	gm_HWidePanel;
+    unsigned int          	gm_BaseADDR_BMP;    
+    unsigned int          	gm_BaseADDR_PAT;
+    unsigned int          	gm_BaseADDR_DIRECTBMP;
+    unsigned char         	gm_BMP_EN;  
+    unsigned char         	gm_PAT_EN;  
     
-    unsigned int         gm_BmpDrawHsize;  
-	float                png_BmpDrawHsize;  
-    unsigned int         gm_Etc_Num; 
-	unsigned char        gm_BMP_INIT;  
+    unsigned int         	gm_BmpDrawHsize;  
+	float                	png_BmpDrawHsize;  
+    unsigned int         	gm_Etc_Num; 
+	unsigned char        	gm_BMP_INIT;  
 
-	unsigned int         gm_PngDummyHsize;  
-    
+	unsigned int         	gm_PngDummyHsize;  
+
+	unsigned char   		gm_BIT_DEPTH;
 } ModeInfoValue, *lpModeInfoValue;
 
 typedef struct

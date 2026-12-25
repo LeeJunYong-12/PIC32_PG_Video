@@ -258,6 +258,12 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			}           
 			AckPackSend(1);
 		}  
+		else if (!strcmp( pPacket->FunName , "m_VIDEO_BIT_DEPTH" ))
+		{
+			printf("m_VIDEO_BIT_DEPTH = %dbit \r\n", pPacket->Para1);
+			ModeInfo.gm_BIT_DEPTH = pPacket->Para1;           
+			AckPackSend(1);
+		}  
 		else if (!strcmp( pPacket->FunName , "m_DIS_SECTION" ))
 		{
 			//printf("m_DIS_SECTION  Para1=%d \r\n",  pPacket->Para1 );
@@ -1004,6 +1010,40 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 	{ 
 		lpOC_BOX_PACKET pPacket = (lpOC_BOX_PACKET)pBuff;
 
+		int box_color_r, box_color_g, box_color_b;
+		int bg_color_r, bg_color_g, bg_color_b;
+
+		if(ModeInfo.gm_BIT_DEPTH == 8)
+		{			
+			box_color_r = pPacket->DUAL_BOX_COLOR_R << BIT_SHIFT_2;
+			box_color_g = pPacket->DUAL_BOX_COLOR_G << BIT_SHIFT_2;
+			box_color_b = pPacket->DUAL_BOX_COLOR_B << BIT_SHIFT_2;
+
+			bg_color_r = pPacket->DUAL_BACK_COLOR_R << BIT_SHIFT_2;
+			bg_color_g = pPacket->DUAL_BACK_COLOR_G << BIT_SHIFT_2;
+			bg_color_b = pPacket->DUAL_BACK_COLOR_B << BIT_SHIFT_2;
+		}
+		else if(ModeInfo.gm_BIT_DEPTH == 9)
+		{	
+			box_color_r = pPacket->DUAL_BOX_COLOR_R << BIT_SHIFT_1;
+			box_color_g = pPacket->DUAL_BOX_COLOR_G << BIT_SHIFT_1;
+			box_color_b = pPacket->DUAL_BOX_COLOR_B << BIT_SHIFT_1;
+
+			bg_color_r = pPacket->DUAL_BACK_COLOR_R << BIT_SHIFT_1;
+			bg_color_g = pPacket->DUAL_BACK_COLOR_G << BIT_SHIFT_1;
+			bg_color_b = pPacket->DUAL_BACK_COLOR_B << BIT_SHIFT_1;
+		}
+		else
+		{
+			box_color_r = pPacket->DUAL_BOX_COLOR_R;
+			box_color_g = pPacket->DUAL_BOX_COLOR_G;
+			box_color_b = pPacket->DUAL_BOX_COLOR_B;
+
+			bg_color_r = pPacket->DUAL_BACK_COLOR_R;
+			bg_color_g = pPacket->DUAL_BACK_COLOR_G;
+			bg_color_b = pPacket->DUAL_BACK_COLOR_B;
+		}
+
 		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0);  
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle3 disable
 
@@ -1021,18 +1061,18 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			//image.box2[box_R][box_G][box_B][bg_R][bg_G][bg_B][box_X1][box_Y1][box_X2][box_Y2]
 			PMP_WRITE_ONE(Wr_DUAL_BOX_X, pPacket->DUAL_BOX_X[0]); //[box_X1] // X0
 			PMP_WRITE_ONE(Wr_DUAL_BOX_Y, pPacket->DUAL_BOX_Y[0]); //[box_Y1] // Y0
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, pPacket->DUAL_BOX_COLOR_R << BIT_SHIFT); //[box_R] //BOX Color	
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, pPacket->DUAL_BOX_COLOR_G << BIT_SHIFT); //[box_G]
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, pPacket->DUAL_BOX_COLOR_B << BIT_SHIFT); //[box_B]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, box_color_r); //[box_R] //BOX Color	
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, box_color_g); //[box_G]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, box_color_b); //[box_B]
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 0); //X0,Y0,Box_Color1
 
 			PMP_WRITE_ONE(Wr_DUAL_BOX_X, pPacket->DUAL_BOX_X[1]); //[box_X2]// X1
 			PMP_WRITE_ONE(Wr_DUAL_BOX_Y, pPacket->DUAL_BOX_Y[1]); //[box_Y2]// Y1
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 1); //X1,Y1,Box_Color1
 
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, pPacket->DUAL_BACK_COLOR_R << BIT_SHIFT); //[bg_R]// BackGround Color	
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, pPacket->DUAL_BACK_COLOR_G << BIT_SHIFT);	//[bg_G]
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, pPacket->DUAL_BACK_COLOR_B << BIT_SHIFT); //[bg_B]		
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, bg_color_r); //[bg_R]// BackGround Color	
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, bg_color_g);	//[bg_G]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, bg_color_b); //[bg_B]		
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 4); //Back Ground Color 
 
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 5); //Box enable
@@ -1048,9 +1088,9 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			//image.box.dual[box_R][box_G][box_B][bg_R][bg_G][bg_B][box1_X1][box1_Y1][box1_X2][box1_Y2][box2_X1][box2_Y1][box2_X2][box2_Y2]
 			PMP_WRITE_ONE(Wr_DUAL_BOX_X, pPacket->DUAL_BOX_X[0]); //[box1_X1] // X0
 			PMP_WRITE_ONE(Wr_DUAL_BOX_Y, pPacket->DUAL_BOX_Y[0]); //[box1_Y1] // Y0
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, pPacket->DUAL_BOX_COLOR_R << BIT_SHIFT); //[box_R] //BOX Color	
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, pPacket->DUAL_BOX_COLOR_G << BIT_SHIFT); //[box_G]
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, pPacket->DUAL_BOX_COLOR_B << BIT_SHIFT); //[box_B]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, box_color_r); //[box_R] //BOX Color	
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, box_color_g); //[box_G]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, box_color_b); //[box_B]
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 0); //X0,Y0,Box_Color1
 
 			PMP_WRITE_ONE(Wr_DUAL_BOX_X, pPacket->DUAL_BOX_X[1]); //[box1_X2]// X1
@@ -1059,18 +1099,18 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 
 			PMP_WRITE_ONE(Wr_DUAL_BOX_X, pPacket->DUAL_BOX_X[2]); //[box2_X1]// X2
 			PMP_WRITE_ONE(Wr_DUAL_BOX_Y, pPacket->DUAL_BOX_Y[2]); //[box2_Y1]// Y2
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, pPacket->DUAL_BOX_COLOR_R << BIT_SHIFT); //[box_R] //BOX Color
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, pPacket->DUAL_BOX_COLOR_G << BIT_SHIFT); //[box_G]
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, pPacket->DUAL_BOX_COLOR_B << BIT_SHIFT); //[box_B]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, box_color_r); //[box_R] //BOX Color
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, box_color_g); //[box_G]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, box_color_b); //[box_B]
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 2); //X2,Y2,Box_Color2
 			
 			PMP_WRITE_ONE(Wr_DUAL_BOX_X, pPacket->DUAL_BOX_X[3]); //[box2_X2]// X3
 			PMP_WRITE_ONE(Wr_DUAL_BOX_Y, pPacket->DUAL_BOX_Y[3]); //[box2_Y2]// Y3
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 3); //X3,Y3,Box_Color2
 
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, pPacket->DUAL_BACK_COLOR_R << BIT_SHIFT); //[bg_R]// BackGround Color	
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, pPacket->DUAL_BACK_COLOR_G << BIT_SHIFT);	//[bg_G]
-			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, pPacket->DUAL_BACK_COLOR_B << BIT_SHIFT); //[bg_B]		
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_R, bg_color_r); //[bg_R] // BackGround Color	
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_G, bg_color_g);	//[bg_G]
+			PMP_WRITE_ONE(Wr_DUAL_BOX_COLOR_B, bg_color_b); //[bg_B]		
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 4); //Back Ground Color 
 
 			PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 5); //Box enable
@@ -1096,15 +1136,39 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 		if(strcmp(pPacket->FunName, "image.circle3") == 0)
 	    {   
 	        printf("image.circle3_rgb0~5 : ");
-			for(k=0; k<18; k++)
-			{
-				PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
-				PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[k] << BIT_SHIFT); 
-				printf("%d, ",pPacket->CIRCLE_COLOR[k]); 
+
+			if(ModeInfo.gm_BIT_DEPTH == 8)
+			{			
+				for(k=0; k<18; k++)
+				{
+					PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
+					PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[k] << BIT_SHIFT_2); 
+					printf("%d, ",pPacket->CIRCLE_COLOR[k]); 
+				}
 			}
+			else if(ModeInfo.gm_BIT_DEPTH == 9)
+			{	
+				for(k=0; k<18; k++)
+				{
+					PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
+					PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[k] << BIT_SHIFT_1); 
+					printf("%d, ",pPacket->CIRCLE_COLOR[k]); 
+				}
+			}
+			else
+			{
+				for(k=0; k<18; k++)
+				{
+					PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
+					PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[k]); 
+					printf("%d, ",pPacket->CIRCLE_COLOR[k]); 
+				}
+			}
+			
 			printf("\r\n");
 			
 	        printf("image.circle3_xy0~3 : ");
+			
 			for(k=0; k<12; k++)
 			{
 				printf("%d, ",pPacket->CIRCLE_XY[k]); 
@@ -1179,12 +1243,35 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
    //Display_UDIR_Circle6_Pattern(color:0,0,0,746,746,746,0,0,0,746,746,746,0,0,0, area:330,480,330,330, width:1,1,1,1, hv:0,0, y1:1611)
 			
 	        printf("image.circle6_rgb0~4 : ");
-			for(k=32; k<47; k++) // 0x20 ~ 0x2F
-			{
-				PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
-				PMP_WRITE_ONE(Wr_CIRCLE_EN, (pPacket->CIRCLE_COLOR[k-32]) << BIT_SHIFT); 
-				printf("%d, ",pPacket->CIRCLE_COLOR[k-32]); 
+
+			if(ModeInfo.gm_BIT_DEPTH == 8)
+			{			
+				for(k=32; k<47; k++) // 0x20 ~ 0x2F
+				{
+					PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
+					PMP_WRITE_ONE(Wr_CIRCLE_EN, (pPacket->CIRCLE_COLOR[k-32]) << BIT_SHIFT_2); 
+					printf("%d, ",pPacket->CIRCLE_COLOR[k-32]); 
+				}
 			}
+			else if(ModeInfo.gm_BIT_DEPTH == 9)
+			{	
+				for(k=32; k<47; k++) // 0x20 ~ 0x2F
+				{
+					PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
+					PMP_WRITE_ONE(Wr_CIRCLE_EN, (pPacket->CIRCLE_COLOR[k-32]) << BIT_SHIFT_1); 
+					printf("%d, ",pPacket->CIRCLE_COLOR[k-32]); 
+				}
+			}
+			else
+			{
+				for(k=32; k<47; k++) // 0x20 ~ 0x2F
+				{
+					PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+1)); 
+					PMP_WRITE_ONE(Wr_CIRCLE_EN, (pPacket->CIRCLE_COLOR[k-32])); 
+					printf("%d, ",pPacket->CIRCLE_COLOR[k-32]); 
+				}
+			}			
+			
 			printf("\r\n");
 			
 			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 48); // x0  // 0x30
@@ -1257,7 +1344,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			if(pPacket->BOX_RGB[0] >= 0 && pPacket->BOX_RGB[0] <= 255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[0] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[0] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[0] % 1000) & 0xFF) << BIT_SHIFT_2;
 			
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x00);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb);
@@ -1265,7 +1352,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			else if(pPacket->BOX_RGB[0] >= 1000 && pPacket->BOX_RGB[0] <= 1255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[0] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[0] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[0] % 1000) & 0xFF) << BIT_SHIFT_2;
 				
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x00);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1273,7 +1360,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			else if(pPacket->BOX_RGB[0] >= 2000 && pPacket->BOX_RGB[0] <= 2255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[0] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[0] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[0] % 1000) & 0xFF) << BIT_SHIFT_2;
 				
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x00);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1284,7 +1371,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			if(pPacket->BOX_RGB[1] >= 0 && pPacket->BOX_RGB[1] <= 255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[1] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[1] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[1] % 1000) & 0xFF) << BIT_SHIFT_2;
 			
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x01);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1292,7 +1379,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			else if(pPacket->BOX_RGB[1] >= 1000 && pPacket->BOX_RGB[1] <= 1255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[1] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[1] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[1] % 1000) & 0xFF) << BIT_SHIFT_2;
 				
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x01);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1300,7 +1387,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			else if(pPacket->BOX_RGB[1] >= 2000 && pPacket->BOX_RGB[1] <= 2255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[1] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[1] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[1] % 1000) & 0xFF) << BIT_SHIFT_2;
 				
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x01);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1311,7 +1398,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			if(pPacket->BOX_RGB[2] >= 0 && pPacket->BOX_RGB[2] <= 255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[2] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[2] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[2] % 1000) & 0xFF) << BIT_SHIFT_2;
 			
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x02);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1319,7 +1406,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			else if(pPacket->BOX_RGB[2] >= 1000 && pPacket->BOX_RGB[2] <= 1255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[2] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[2] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[2] % 1000) & 0xFF) << BIT_SHIFT_2;
 				
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x02);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1327,7 +1414,7 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			else if(pPacket->BOX_RGB[2] >= 2000 && pPacket->BOX_RGB[2] <= 2255)
 			{
 				box_rgb |= (pPacket->BOX_RGB[2] / 1000) << 10;
-				box_rgb |= ((pPacket->BOX_RGB[2] % 1000) & 0xFF) << BIT_SHIFT;
+				box_rgb |= ((pPacket->BOX_RGB[2] % 1000) & 0xFF) << BIT_SHIFT_2;
 				
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x02);
 				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, box_rgb); 
@@ -1347,13 +1434,13 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			else
 			{
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x03);
-				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, (pPacket->BG_RGB[0] & 0x3FF) << BIT_SHIFT); 
+				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, (pPacket->BG_RGB[0] & 0x3FF) << BIT_SHIFT_2); 
 
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x04);
-				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, (pPacket->BG_RGB[1] & 0x3FF) << BIT_SHIFT); 
+				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, (pPacket->BG_RGB[1] & 0x3FF) << BIT_SHIFT_2); 
 
 				PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x05);
-				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, (pPacket->BG_RGB[2] & 0x3FF) << BIT_SHIFT); 
+				PMP_WRITE_ONE(STRIPE_BOX_DATA_Addr, (pPacket->BG_RGB[2] & 0x3FF) << BIT_SHIFT_2); 
 			}
 			
 			PMP_WRITE_ONE(STRIPE_BOX_INDEX_Addr, 0x06);
@@ -1380,6 +1467,285 @@ void ExeScriptCommand(unsigned char* pBuff,  unsigned int nLen)
 			//New_GRAY_LEVEL_Control(255, 255, 255);
 			//PMP_WRITE_ONE(Wr_DISPLAY_START, 1);
 	   	}
+		AckPackSend(1);
+	}
+	else if(pHeader->PacketType == E_CIRCLE7_PTN_PACKET)
+	{
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x00);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle3 disable
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle6/7/8 disable
+
+		PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 5); //Box Num
+		PMP_WRITE_ONE(Wr_DUAL_BOX_EN, 0);    //Box disable
+
+		lpOC_CIRCLE7_PACKET pPacket = (lpOC_CIRCLE7_PACKET)pBuff;
+
+		if(strcmp(pPacket->FunName, "image.circle7") == 0)
+		{
+			// circle7: 0xAC = 227, 0x3A = 1 (10bit RGB as-is)
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x21); // r0 // 0x21
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[0]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x22); // g0 // 0x22
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[1]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x23); // b0 // 0x23
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[2]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x24); // r1 // 0x24
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[3]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x25); // g1 // 0x25
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[4]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x26); // b1 // 0x26
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[5]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3E); // r2 // 0x3E
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[6]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3F); // g2 // 0x3F
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[7]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x40); // b2 // 0x40
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[8]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x41); // r3 // 0x41
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[9]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x42); // g3 // 0x42
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[10]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x43); // b3 // 0x43
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[11]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x2D); // r4 // 0x2D
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[12]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x2E); // g4 // 0x2E
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[13]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x2F); // b4 // 0x2F
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[14]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x27); // r5 // 0x27
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[15]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x28); // g5 // 0x28
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[16]);
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x29); // b5 // 0x29
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[17]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x30); // x0 // 0x30
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[0]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x31); // y0 // 0x31
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[1]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3B); // rx0 // 0x3B
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[2]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3C); // ry0 // 0x3C
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[3]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x38); // y1 // 0x38
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_Y1);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3A); // mode select // 0x3A
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);     // 1: circle7
+
+			PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 227);
+			//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+			//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+		}
+		AckPackSend(1);
+	}
+	else if(pHeader->PacketType == E_CIRCLE8_PTN_PACKET)
+	{
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x00);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle3 disable
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle6/8 disable
+
+		PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 5); //Box Num
+		PMP_WRITE_ONE(Wr_DUAL_BOX_EN, 0);    //Box disable
+
+		char k;
+		lpOC_CIRCLE8_PACKET pPacket = (lpOC_CIRCLE8_PACKET)pBuff;
+
+		if(strcmp(pPacket->FunName, "image.circle8") == 0)
+		{
+			printf("image.circle8_rgb0~4 : ");
+			for(k=0x20; k<0x2F; k++) // 0x21 ~ 0x2F (33 ~ 47)
+			{
+				PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x01));
+				PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_COLOR[k-32]);
+				printf("%d, ", pPacket->CIRCLE_COLOR[k-32]);
+			}
+			printf("\r\n");
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x30); // x0  // 0x30
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[0]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x31); // y0  // 0x31
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[1]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3B); // rx0 // 0x3B
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[2]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3C); // ry0 // 0x3C
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_XY[3]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x33); // w00 // 0x33
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_W[0]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x34); // w01 // 0x34
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_W[1]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x35); // CircleStripeType (0:V, 1:H) // 0x35
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_HV[0]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x36); // w10 // 0x36
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_W[2]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x37); // w11 // 0x37
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_W[3]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x39); // BoxStripeType (0:V, 1:H) // 0x39
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_HV[1]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3D); // y0 // 0x3D
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_Y[0]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x38); // y1 // 0x38
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, pPacket->CIRCLE_Y[1]);
+
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3A); // mode select // 0x3A
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 2);     // 2: circle8
+
+			PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 227);
+			//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+			//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+		}
+		AckPackSend(1);
+	}
+	else if(pHeader->PacketType == E_IMAGE_FFR_PACKET)
+	{
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x00);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle3 disable
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle6/8 disable
+
+		PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 5); //Box Num
+		PMP_WRITE_ONE(Wr_DUAL_BOX_EN, 0);    //Box disable
+
+		lp_OC_IMAGE_FFR_PACKET_ pPacket = (lp_OC_IMAGE_FFR_PACKET_)pBuff;
+
+		if(strcmp(pPacket->FunName, "image.ffr") == 0)
+		{
+			// FFR: index 0x7C, data 0x7E, 0xAC = 120 (8bit RGB << 2 -> 10bit)
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x01); // MainColor R // 0x01
+			PMP_WRITE_ONE(Wr_FFR_DATA, (pPacket->BOX_COLOR[0] << 2));
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x02); // MainColor G // 0x02
+			PMP_WRITE_ONE(Wr_FFR_DATA, (pPacket->BOX_COLOR[1] << 2));
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x03); // MainColor B // 0x03
+			PMP_WRITE_ONE(Wr_FFR_DATA, (pPacket->BOX_COLOR[2] << 2));
+
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x04); // BackColor R // 0x04
+			PMP_WRITE_ONE(Wr_FFR_DATA, (pPacket->BG_COLOR[0] << 2));
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x05); // BackColor G // 0x05
+			PMP_WRITE_ONE(Wr_FFR_DATA, (pPacket->BG_COLOR[1] << 2));
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x06); // BackColor B // 0x06
+			PMP_WRITE_ONE(Wr_FFR_DATA, (pPacket->BG_COLOR[2] << 2));
+
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x07); // BoxHeight // 0x07
+			PMP_WRITE_ONE(Wr_FFR_DATA, pPacket->BOX_SIZE[1]);
+
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x08); // BoxWidth // 0x08
+			PMP_WRITE_ONE(Wr_FFR_DATA, pPacket->BOX_SIZE[0]);
+
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x09); // MovDistance // 0x09
+			PMP_WRITE_ONE(Wr_FFR_DATA, pPacket->MOVING_DISTANCE);
+
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x0A); // FrameInterval // 0x0A
+			PMP_WRITE_ONE(Wr_FFR_DATA, pPacket->FRAME_INTERVAL);
+
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x00); // Reset to box 0 // 0x00
+			PMP_WRITE_ONE(Wr_FFR_DATA, 0);
+			PMP_WRITE_ONE(Wr_FFR_INDEX, 0x00); // Rotate enable // 0x00
+			PMP_WRITE_ONE(Wr_FFR_DATA, 1);
+
+			PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 120);
+		}
+		AckPackSend(1);
+	}
+	else if(pHeader->PacketType == E_BOXES_PTN_PACKET)
+	{
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x00);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle3 disable
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);    //Circle6/8 disable
+
+		PMP_WRITE_ONE(Wr_DUAL_BOX_INDEX, 5); //Box Num
+		PMP_WRITE_ONE(Wr_DUAL_BOX_EN, 0);    //Box disable
+
+		lpOC_BOXES_PACKET pPacket = (lpOC_BOXES_PACKET)pBuff;
+
+		if(strcmp(pPacket->FunName, "image.boxes") == 0)
+		{
+			// boxes: index 0x5C, data 0x5E, 0xAC = 110 (10bit RGB as-is)
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x00); // bg0_r // 0x00
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BG0_COLOR[0]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x01); // bg0_g // 0x01
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BG0_COLOR[1]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x02); // bg0_b // 0x02
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BG0_COLOR[2]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x03); // bg1_r // 0x03
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BG1_COLOR[0]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x04); // bg1_g // 0x04
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BG1_COLOR[1]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x05); // bg1_b // 0x05
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BG1_COLOR[2]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x06); // box1_r // 0x06
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOX1_COLOR[0]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x07); // box1_g // 0x07
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOX1_COLOR[1]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x08); // box1_b // 0x08
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOX1_COLOR[2]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x09); // boxes_r // 0x09
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_COLOR[0]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0A); // boxes_g // 0x0A
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_COLOR[1]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0B); // boxes_b // 0x0B
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_COLOR[2]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0C); // box1_x1 // 0x0C
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOX1_POS[0]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0D); // box1_x2 // 0x0D
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOX1_POS[1]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0E); // box1_y1 // 0x0E
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOX1_POS[2]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0F); // box1_y2 // 0x0F
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOX1_POS[3]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x10); // x1 // 0x10
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_X[0]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x11); // x2 // 0x11
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_X[1]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x12); // y1 // 0x12
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_Y[0]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x13); // y2 // 0x13
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_Y[1]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x14); // y3 // 0x14
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_Y[2]);
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x15); // y4 // 0x15
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_Y[3]);
+
+			PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x16); // y5 // 0x16
+			PMP_WRITE_ONE(Wr_BOXES_DATA, pPacket->BOXES_Y[4]);
+
+			PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 110);
+		}
 		AckPackSend(1);
 	}
 	else if(pHeader->PacketType == E_VER_PACKET)
@@ -1468,86 +1834,87 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 	int k;
 		printf("image.circle3_rgb0~5 : ");
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 1); // r0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x01); // r0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 2); // g0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x02); // g0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 3); // b0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x03); // b0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 4); // r1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x04); // r1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 768); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 5); // g1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x05); // g1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 768); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 6); // b1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x06); // b1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 768); 
 	
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+7)); // r2g2b2
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x07)); // r2g2b2
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+10)); // r3g3b3
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x0A)); // r3g3b3
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+13)); // r4g4b4
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x0D)); // r4g4b4
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 746); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+16)); // r5g5b5
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x10)); // r5g5b5
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		
 		printf("image.circle3_xy0~3 : ");
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 19); // x0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x13); // x0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 207); 
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 20); // y0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x14); // y0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 273); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 21); // rx0 // ry0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x15); // rx0 // ry0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 200); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 22); // x1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x16); // x1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 23); // y1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x17); // y1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 24); // rx1 // ry1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x18); // rx1 // ry1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); // pPacket->CIRCLE_XY[6] , pPacket->CIRCLE_XY[7]
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 25); // x2
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x19); // x2
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 26); // y2
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1A); // y2
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 27); // x3 
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1B); // x3 
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 28); // y3 
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1C); // y3 
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 29); // y4
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1D); // y4
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 877); 
 	
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 30); // w
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1E); // w
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 		
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 31); // hv
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1F); // hv
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, p2);  // v
-		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0);	
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 226);
+		//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x00);	
+		//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
 	
 	}
 	else if(p3 == 6)
@@ -1557,86 +1924,87 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 	  int k;
 		printf("image.circle3_rgb0~5 : ");
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 1); // r0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x01); // r0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 2); // g0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x02); // g0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 3); // b0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x03); // b0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 4); // r1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x04); // r1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 5); // g1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x05); // g1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 6); // b1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x06); // b1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022); 
 	
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+7)); // r2g2b2
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x07)); // r2g2b2
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+10)); // r3g3b3
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x0A)); // r3g3b3
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+13)); // r4g4b4
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x0D)); // r4g4b4
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 746); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+16)); // r5g5b5
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x10)); // r5g5b5
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		
 		printf("image.circle3_xy0~3 : ");
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 19); // x0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x13); // x0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 207); 
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 20); // y0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x14); // y0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 273); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 21); // rx0 // ry0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x15); // rx0 // ry0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 200); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 22); // x1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x16); // x1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 23); // y1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x17); // y1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 24); // rx1 // ry1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x18); // rx1 // ry1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); // pPacket->CIRCLE_XY[6] , pPacket->CIRCLE_XY[7]
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 25); // x2
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x19); // x2
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 26); // y2
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1A); // y2
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 27); // x3 
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1B); // x3 
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 28); // y3 
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1C); // y3 
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 29); // y4
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1D); // y4
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 877); 
 	
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 30); // w
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1E); // w
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 		
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 31); // hv
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1F); // hv
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, p2);  // v
-		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0);	
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 226);		
+		//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x00);	
+		//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
 	
 	}
 	else if(p3 == 7)
@@ -1644,84 +2012,85 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		int k;
 		printf("image.circle3_rgb0~5 : ");
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 1); // r0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x01); // r0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 2); // g0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x02); // g0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 3); // b0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x03); // b0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 4); // r1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x04); // r1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 5); // g1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x05); // g1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 6); // b1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x06); // b1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 	
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+7)); // r2g2b2
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x07)); // r2g2b2
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+10)); // r3g3b3
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x0A)); // r3g3b3
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 746); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+13)); // r4g4b4
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x0D)); // r4g4b4
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+16)); // r5g5b5
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x10)); // r5g5b5
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		
 		printf("image.circle3_xy0~3 : ");
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 19); // x0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x13); // x0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 20); // y0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x14); // y0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 21); // rx0 // ry0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x15); // rx0 // ry0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 22); // x1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x16); // x1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 207); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 23); // y1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x17); // y1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 96); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 24); // rx1 // ry1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x18); // rx1 // ry1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 34); // pPacket->CIRCLE_XY[6] , pPacket->CIRCLE_XY[7]
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 25); // x2
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x19); // x2
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 174); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 26); // y2
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1A); // y2
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 133); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 27); // x3 
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1B); // x3 
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 240); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 28); // y3 
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1C); // y3 
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 2868); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 29); // y4
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1D); // y4
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 2868); 
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 30); // w
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1E); // w
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 31); // hv
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x1F); // hv
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);  // v
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0);	
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 226);
+		//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x00);	
+		//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
 	
 	}
 	else if(p3 == 8)
@@ -1734,152 +2103,403 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 		
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+33)); // r0g0b0
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x21)); // r0g0b0
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+36)); // r1g1b1
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x24)); // r1g1b1
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 750); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+39)); // r2g2b2
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x27)); // r2g2b2
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 746); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+42)); // r3g3b3
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x2A)); // r3g3b3
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		for(k=0; k<3; k++)
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+45)); // r4g4b4
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x2D)); // r4g4b4
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); 
 		}
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 48); // x0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x30); // x0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 330); 
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 49); // y0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x31); // y0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 480); 
 		
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 50); // rx0 // ry0
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x32); // rx0 // ry0
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 330); // pPacket->CIRCLE_XY[2] , pPacket->CIRCLE_XY[3]
 	
 		if(p1 == 0)//3,1 3,1
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 51); // w00
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x33); // w00
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 52); // w01
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x34); // w01
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 54); // w10
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x36); // w10
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 55); // w11
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x37); // w11
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 		}
 		else if(p1 == 1)//4,3 3,2
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 51); // w00
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x33); // w00
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 52); // w01
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x34); // w01
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 54); // w10
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x36); // w10
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 55); // w11
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x37); // w11
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 		}	
 		else if(p1 == 2)//1,1 1,1
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 51); // w00
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x33); // w00
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 52); // w01
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x34); // w01
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 54); // w10
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x36); // w10
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 55); // w11
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x37); // w11
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 		}	
 		else if(p1 == 3)//4,4 4,4
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 51); // w00
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x33); // w00
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 52); // w01
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x34); // w01
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 54); // w10
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x36); // w10
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 55); // w11
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x37); // w11
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 3); 
 		}	
 		else if(p1 == 4)//10,10 10,10
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 51); // w00
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x33); // w00
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 10); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 52); // w01
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x34); // w01
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 10); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 54); // w10
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x36); // w10
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 10); 
 	
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 55); // w11
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x37); // w11
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 10); 
 		}	
 	
 		if(p2 == 0) // vv
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 53); // H/V
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x35); // H/V
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); // v
 			
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 57); // HV
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x39); // HV
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); // v			
 		}
 		else if(p2 == 1) // hv
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 53); // H/V
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x35); // H/V
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); // v					
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 57); // HV
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x39); // HV
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); // h			
 		}
 		else if(p2 == 2) // vh
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 53); // H/V
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x35); // H/V
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); // h
 			
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 57); // HV
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x39); // HV
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0); // v			
 		}
 		else if(p2 == 3) // hh
 		{
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 53); // H/V
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x35); // H/V
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); // v
 			
-			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 57); // HV
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x39); // HV
 			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1); // v			
 		}
 	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 56); // Y1
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x38); // Y1
 		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1611); 
-	
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);  
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3A); // mode select // 0x3A
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);     // 0: circle6
+
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 227);
+		//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);  
+		//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+	}
+	else if(p3 == 9)
+	{
+		// image.circle8 (based on SLOT DPM7K_CIRCLE8, 0xAC = 227, 0x3A = 2)
+		int k;
+		printf("image.circle8_rgb0~4 : ");
+
+		for(k=0; k<3; k++)
+		{
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x21)); // Color[0] r0g0b0 (0x21~0x23)
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 1014);
+		}
+		for(k=0; k<3; k++)
+		{
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x24)); // Color[1] r1g1b1 (0x24~0x26)
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		}
+		for(k=0; k<3; k++)
+		{
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x27)); // Color[2] r2g2b2 (0x27~0x29)
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 736);
+		}
+		for(k=0; k<3; k++)
+		{
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x2A)); // Color[3] r3g3b3 (0x2A~0x2C)
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		}
+		for(k=0; k<3; k++)
+		{
+			PMP_WRITE_ONE(Wr_CIRCLE_INDEX, (k+0x2D)); // Color[4] r4g4b4 (0x2D~0x2F)
+			PMP_WRITE_ONE(Wr_CIRCLE_EN, 376);
+		}
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x30); // x // 0x30
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 300);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x31); // y // 0x31
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 400);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3B); // rx // 0x3B
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 250);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3C); // ry // 0x3C
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 250);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x33); // stripeWidth[0] // 0x33
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 4);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x34); // stripeWidth[1] // 0x34
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 4);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x35); // CircleStripeType (0:V, 1:H) // 0x35
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, p1);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x36); // boxWidth[0] // 0x36
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 4);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x37); // boxWidth[1] // 0x37
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 4);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x39); // BoxStripeType (0:V, 1:H) // 0x39
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, p2);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3D); // y0 // 0x3D
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 500);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x38); // y1 // 0x38
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 2500);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3A); // mode select // 0x3A
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 2);     // 2: circle8
+
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 227);
+		//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+		//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+	}
+	else if(p3 == 10)
+	{
+		// image.ffr (based on SLOT DPM7K_FFR(255,255,255,0,0,0,100,100,10,10), 0xAC = 120)
+		printf("image.ffr\r\n");
+
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x01); // MainColor R // 0x01 (255 << 2)
+		PMP_WRITE_ONE(Wr_FFR_DATA, 1020);
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x02); // MainColor G // 0x02
+		PMP_WRITE_ONE(Wr_FFR_DATA, 1020);
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x03); // MainColor B // 0x03
+		PMP_WRITE_ONE(Wr_FFR_DATA, 1020);
+
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x04); // BackColor R // 0x04
+		PMP_WRITE_ONE(Wr_FFR_DATA, 0);
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x05); // BackColor G // 0x05
+		PMP_WRITE_ONE(Wr_FFR_DATA, 0);
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x06); // BackColor B // 0x06
+		PMP_WRITE_ONE(Wr_FFR_DATA, 0);
+
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x07); // BoxHeight // 0x07
+		PMP_WRITE_ONE(Wr_FFR_DATA, 100);
+
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x08); // BoxWidth // 0x08
+		PMP_WRITE_ONE(Wr_FFR_DATA, 100);
+
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x09); // MovDistance // 0x09
+		PMP_WRITE_ONE(Wr_FFR_DATA, 10);
+
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x0A); // FrameInterval // 0x0A
+		PMP_WRITE_ONE(Wr_FFR_DATA, 10);
+
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x00); // Reset to box 0 // 0x00
+		PMP_WRITE_ONE(Wr_FFR_DATA, 0);
+		PMP_WRITE_ONE(Wr_FFR_INDEX, 0x00); // Rotate enable // 0x00
+		PMP_WRITE_ONE(Wr_FFR_DATA, 1);
+
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 120);
+	}
+	else if(p3 == 11)
+	{
+		// image.boxes (based on SLOT DPM7K_BOXES, 0xAC = 110)
+		printf("image.boxes\r\n");
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x00); // bg0_r // 0x00
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 128);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x01); // bg0_g // 0x01
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 128);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x02); // bg0_b // 0x02
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 128);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x03); // bg1_r // 0x03
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 0);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x04); // bg1_g // 0x04
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 0);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x05); // bg1_b // 0x05
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 0);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x06); // box1_r // 0x06 (255 << 2)
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 255);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x07); // box1_g // 0x07
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 255);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x08); // box1_b // 0x08
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 255);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x09); // boxes_r // 0x09
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 0);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0A); // boxes_g // 0x0A
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 0);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0B); // boxes_b // 0x0B
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 0);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0C); // box1_x1 // 0x0C
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 490);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0D); // box1_x2 // 0x0D
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 610);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0E); // box1_y1 // 0x0E
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 750);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x0F); // box1_y2 // 0x0F
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 950);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x10); // x1 // 0x10
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 500);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x11); // x2 // 0x11
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 600);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x12); // y1 // 0x12
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 700);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x13); // y2 // 0x13
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 800);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x14); // y3 // 0x14
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 900);
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x15); // y4 // 0x15
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 1000);
+
+		PMP_WRITE_ONE(Wr_BOXES_INDEX, 0x16); // y5 // 0x16
+		PMP_WRITE_ONE(Wr_BOXES_DATA, 1100);
+
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 110);
+	}
+	else if(p3 == 12)
+	{
+		// image.circle7 (0xAC = 227, 0x3A = 1, 10bit RGB as-is)
+		printf("image.circle7_rgb0~5 : ");
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x21); // r0 // 0x21
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x22); // g0 // 0x22
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x23); // b0 // 0x23
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x24); // r1 // 0x24
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x25); // g1 // 0x25
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x26); // b1 // 0x26
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3E); // r2 // 0x3E
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3F); // g2 // 0x3F
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x40); // b2 // 0x40
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x41); // r3 // 0x41
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x42); // g3 // 0x42
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x43); // b3 // 0x43
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1022);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x2D); // r4 // 0x2D
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x2E); // g4 // 0x2E
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x2F); // b4 // 0x2F
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 0);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x27); // r5 // 0x27
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 746);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x28); // g5 // 0x28
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 746);
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x29); // b5 // 0x29
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 746);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x30); // x0 // 0x30
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 221);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x31); // y0 // 0x31
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 285);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3B); // rx0 // 0x3B
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 84);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3C); // ry0 // 0x3C
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 84);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x38); // y1 // 0x38
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 2628);
+
+		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x3A); // mode select // 0x3A
+		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);     // 1: circle7
+
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 227);
+		//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);
+		//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
 	}
 	else if(p3 == 77)
 	{
-		PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);  
-		PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
+		PMP_WRITE_ONE(Wr_PHYSICAL_PATTERN_NUM_REG, 227);
+		//PMP_WRITE_ONE(Wr_CIRCLE_INDEX, 0x20);  
+		//PMP_WRITE_ONE(Wr_CIRCLE_EN, 1);    //Circle enable
 	}
 	
 	else if(p3 == 800 || p3 == 801 || p3 == 802)
@@ -2285,7 +2905,9 @@ void Test_Video_mode(unsigned int p1, unsigned int p2, unsigned int p3)
 
 void VersionSend(void)
 {
-	unsigned char appVersioin[4] = {26, 8, 3, 0}; 		// SDCARD BMP test, 8bit -> 10bit test
+	unsigned char appVersioin[4] = {26, 12, 24, 0}; 	// Circle8, Image.ffr, Image.Boxes
+	//unsigned char appVersioin[4] = {26, 12, 7, 0}; 	// Add case of the bit depth
+	//unsigned char appVersioin[4] = {26, 8, 3, 0};		// SDCARD BMP test, 8bit -> 10bit test
 	//unsigned char appVersioin[4] = {26, 7, 20, 0}; 		
 	//unsigned char appVersioin[4] = {26, 7, 1, 0}; 	// Add stripe box pattern
     //unsigned char appVersioin[4] = {26, 2, 24, 0}; 	// flash erase & write verify change

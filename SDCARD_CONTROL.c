@@ -572,8 +572,8 @@ void SDC_MCU_Task(void)
 
     while (1)
     {
-        /* ★★ 핵심 ★★
-           Harmony FS 내부 상태머신 구동 */
+        /* Key:
+           Drive Harmony FS internal state machine */
         SYS_Tasks();
 
         switch (GlobalSetting1.MCU_SD_STATUS)
@@ -607,7 +607,7 @@ void SDC_MCU_Task(void)
                 {
                     printf("\n\r SDC Mount OK1\n\r");
                     GlobalSetting1.MCU_SD_STATUS = SDC_WAIT;
-                    return;     /* 성공 종료 */
+                    return;     /* Exit on success */
                 }
 
                 if (SDTime_out > 0)
@@ -630,7 +630,7 @@ void SDC_MCU_Task(void)
 
                 printf("\n\r SDC UNMount OK2\n\r");
 
-                delay_m(2);   // FS 안정화
+                delay_m(2);   // Stabilize FS
 
                 SDTime_out = SD_MOUNT_TIMEOUT;
                 GlobalSetting1.MCU_SD_STATUS = SDC_MOUNT;
